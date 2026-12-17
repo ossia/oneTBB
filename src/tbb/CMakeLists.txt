@@ -62,6 +62,10 @@ endif()
 
 # TODO: Add statistics.cpp
 
+if (TBB_SYSTEM_MALLOC_ONLY)
+    target_compile_definitions(tbb PRIVATE __TBB_SYSTEM_MALLOC_ONLY=1)
+endif()
+
 target_compile_definitions(
     tbb
     PUBLIC

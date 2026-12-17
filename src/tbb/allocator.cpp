@@ -100,6 +100,7 @@ cache_aligned_allocate_handler_type cache_aligned_allocate_handler_unsafe = null
 //! Handler for padded memory deallocation
 static void (*cache_aligned_deallocate_handler)(void* p) = nullptr;
 
+#if !__TBB_SYSTEM_MALLOC_ONLY
 //! Table describing how to link the handlers.
 static const dynamic_link_descriptor MallocLinkTable[] = {
     DLD(scalable_malloc, allocate_handler_unsafe),
@@ -127,6 +128,7 @@ static const dynamic_link_descriptor MallocLinkTable[] = {
 #else
 #error Unknown OS
 #endif
+#endif /* !__TBB_SYSTEM_MALLOC_ONLY */
 
 //! Initialize the allocation/free handler pointers.
 /** Caller is responsible for ensuring this routine is called exactly once.
@@ -134,7 +136,13 @@ static const dynamic_link_descriptor MallocLinkTable[] = {
     If that allocator is not found, it links to malloc and free. */
 void initialize_handler_pointers() {
     __TBB_ASSERT(allocate_handler == &initialize_allocate_handler, nullptr);
+#if __TBB_SYSTEM_MALLOC_ONLY
+    // The application's allocator serves TBB: never pick up a libtbbmalloc
+    // that another library happened to load into the process.
+    bool success = false;
+#else
     bool success = dynamic_link(MALLOCLIB_NAME, MallocLinkTable, 4);
+#endif
     if(!success) {
         // If unsuccessful, set the handlers to the default routines.
         // This must be done now, and not before FillDynamicLinks runs, because if other
